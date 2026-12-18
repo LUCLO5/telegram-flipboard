@@ -1,12 +1,14 @@
 /* ─────────────────────────────────────────────────────────────────────────
  *  SettingsPanel.js
- *  The settings sheet: theme picker with live tile previews, motion,
- *  sound and display options. Every control writes straight to Settings.
+ *  The settings sheet. Two kinds of setting live here:
+ *   • this-screen settings (theme, motion, sound…) → Settings / localStorage
+ *   • screen time (show-for, screensaver, rotation) → the server, so every
+ *     display and the Telegram bot share them
  * ─────────────────────────────────────────────────────────────────────────*/
 class SettingsPanel {
   /**
    * @param {Settings} settings
-   * @param {{ onFullscreen: Function, sound: SoundEngine }} deps
+   * @param {{ onFullscreen: Function, sound: SoundEngine, sendSchedule: (key:string, value:any)=>boolean }} deps
    */
   constructor(settings, deps) {
     this.settings = settings;
@@ -14,11 +16,32 @@ class SettingsPanel {
     this.sheet    = document.getElementById('settings');
     this.scrim    = document.getElementById('settings-scrim');
     this.opener   = document.getElementById('btn-settings');
+    this.remote   = null;      // screen-time config from the server
     this._lastFocus = null;
 
-    this._buildThemes();
+    this.themeSelector = new ThemeSelector(document.getElementById('theme-list'), {
+      themes: THEMES,
+      value: settings.get('theme'),
+      onChange: (id) => settings.set('theme', id),
+    });
+
+    this.holdPicker = new DurationPicker(document.getElementById('dp-hold'), {
+      name: 'Show new messages for',
+      units: [3600, 60], labels: ['Hr.', 'Min.'], max: [23, 59],
+      seconds: 0,
+      onConfirm: (sec) => this._sendRemote('holdSeconds', sec),
+    });
+
+    this.cyclePicker = new DurationPicker(document.getElementById('dp-cycle'), {
+      name: 'Rotate every',
+      units: [60, 1], labels: ['Min.', 'Sec.'], max: [60, 59],
+      seconds: 30, minSeconds: 5,
+      onConfirm: (sec) => this._sendRemote('cycleSeconds', sec),
+    });
+
     this._wire();
     this.sync();
+    this.setRemote(null);
     settings.onChange(() => this.sync());
 
     if (location.hash === '#settings') this.open();
@@ -33,8 +56,7 @@ class SettingsPanel {
     this._lastFocus = document.activeElement;
     this.sheet.hidden = this.scrim.hidden = false;
     requestAnimationFrame(() => document.body.classList.add('settings-open'));
-    const checked = this.sheet.querySelector('.themes input:checked');
-    (checked || this.sheet.querySelector('button, input')).focus({ preventScroll: true });
+    this.themeSelector.focus();
   }
 
   close() {
@@ -47,11 +69,11 @@ class SettingsPanel {
     (this._lastFocus || this.opener).focus?.({ preventScroll: true });
   }
 
-  /** Reflect current settings in every control. */
+  /** Reflect this-screen settings in every control. */
   sync() {
     const s = this.settings;
-    this.sheet.querySelectorAll('input[name="theme"]').forEach(i => { i.checked = i.value === s.get('theme'); });
-    this.sheet.querySelectorAll('.segmented').forEach(group => {
+    this.themeSelector.setValue(s.get('theme'));
+    this.sheet.querySelectorAll('.segmented[data-setting]').forEach(group => {
       const key = group.dataset.setting;
       group.querySelectorAll('input').forEach(i => { i.checked = i.value === s.get(key); });
     });
@@ -64,19 +86,44 @@ class SettingsPanel {
     vol.style.setProperty('--fill', `${vol.value}%`);
   }
 
+  /** Screen-time config from the server (null while connecting). */
+  setRemote(config, showingText) {
+    this.remote = config;
+    const offline = !config;
+    const locked  = Boolean(config?.locked);
+    const disabled = offline || locked;
+
+    document.getElementById('screen-note').textContent =
+      offline ? 'Connecting to the board…'
+      : locked ? 'Locked. Change screen time from Telegram.'
+      : 'Shared by every screen showing this board.';
+
+    this.holdPicker.setDisabled(disabled);
+    this.cyclePicker.setDisabled(disabled);
+    const idleGroup = this.sheet.querySelector('[data-remote="idle"]');
+    idleGroup.setAttribute('aria-disabled', String(disabled));
+    idleGroup.querySelectorAll('input').forEach(i => { i.disabled = disabled; });
+    if (!config) return;
+
+    this.holdPicker.setSeconds(config.holdSeconds);
+    this.cyclePicker.setSeconds(config.cycleSeconds);
+    idleGroup.querySelectorAll('input').forEach(i => { i.checked = i.value === config.idle; });
+
+    const list = document.getElementById('rotation-list');
+    list.innerHTML = '';
+    config.rotation.forEach(text => {
+      const li = document.createElement('li');
+      li.textContent = text.replace(/\n/g, ' / ');
+      li.classList.toggle('is-showing', config.mode === 'idle' && config.idle === 'rotation' && text === showingText);
+      list.appendChild(li);
+    });
+    document.getElementById('rotation-empty').hidden = config.rotation.length > 0;
+  }
+
   // ── Private ──────────────────────────────────────────────────────────────
 
-  _buildThemes() {
-    const list = document.getElementById('theme-list');
-    list.innerHTML = THEMES.map(t => `
-      <label class="theme-card">
-        <input type="radio" name="theme" value="${t.id}" />
-        <span class="swatch" data-theme="${t.id}" aria-hidden="true">
-          <span class="mini">${['F', 'L', 'Y'].map(c => `<span class="mini-tile"><i>${c}</i></span>`).join('')}</span>
-        </span>
-        <span class="theme-name">${t.name}</span>
-        <span class="theme-note">${t.note}</span>
-      </label>`).join('');
+  _sendRemote(key, value) {
+    if (!this.deps.sendSchedule(key, value)) this.setRemote(this.remote);  // revert if offline
   }
 
   _wire() {
@@ -88,9 +135,10 @@ class SettingsPanel {
 
     this.sheet.addEventListener('change', (e) => {
       const input = e.target;
-      if (input.name === 'theme') s.set('theme', input.value);
       const group = input.closest('.segmented');
-      if (group) s.set(group.dataset.setting, input.value);
+      if (!group) return;
+      if (group.dataset.setting) s.set(group.dataset.setting, input.value);
+      if (group.dataset.remote)  this._sendRemote(group.dataset.remote, input.value);
     });
 
     this.sheet.querySelectorAll('.switch').forEach(sw => sw.addEventListener('click', () => {
@@ -115,7 +163,7 @@ class SettingsPanel {
       if (e.key === 'Escape') { e.stopPropagation(); this.close(); return; }
       if (e.key !== 'Tab') return;
       const focusables = [...this.sheet.querySelectorAll(
-        'button:not([disabled]), input:not([disabled]):not([type="radio"]), input[type="radio"]:checked')]
+        'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([type="radio"]):not([tabindex="-1"]), input[type="radio"]:checked:not([disabled])')]
         .filter(el => el.offsetParent !== null);
       const first = focusables[0], last = focusables[focusables.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }

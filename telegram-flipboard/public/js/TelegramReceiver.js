@@ -6,11 +6,11 @@
  * ─────────────────────────────────────────────────────────────────────────*/
 class TelegramReceiver {
   /**
-   * @param {(text: string) => void} onMessage
+   * @param {(frame: {type:'message',text:string}|{type:'clock'}|{type:'config',config:object}|{type:'error',message:string}) => void} onFrame
    * @param {(status: 'connecting'|'connected'|'disconnected') => void} onStatusChange
    */
-  constructor(onMessage, onStatusChange) {
-    this.onMessage      = onMessage;
+  constructor(onFrame, onStatusChange) {
+    this.onFrame        = onFrame;
     this.onStatusChange = onStatusChange;
     this._ws       = null;
     this._delay    = 1000;
@@ -28,6 +28,13 @@ class TelegramReceiver {
     window.addEventListener('online', wake);
 
     this._connect();
+  }
+
+  /** Send a JSON message to the server. Returns false if not connected. */
+  send(payload) {
+    if (this._ws?.readyState !== WebSocket.OPEN) return false;
+    this._ws.send(JSON.stringify(payload));
+    return true;
   }
 
   destroy() {
@@ -62,7 +69,7 @@ class TelegramReceiver {
     ws.addEventListener('message', ({ data }) => {
       try {
         const msg = JSON.parse(data);
-        if (msg.type === 'message' && typeof msg.text === 'string') this.onMessage(msg.text);
+        if (msg && typeof msg.type === 'string') this.onFrame(msg);
       } catch (e) {
         console.warn('[TelegramReceiver] bad message:', e);
       }

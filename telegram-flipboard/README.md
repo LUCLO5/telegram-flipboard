@@ -57,13 +57,25 @@ Open Telegram, find your bot, and send any message.
 
 ## Bot Commands
 
-| Command   | Action                              |
-|-----------|-------------------------------------|
-| `/start`  | Welcome message                     |
-| `/status` | Show current message + display count|
-| `/clear`  | Blank the board                     |
-| `/help`   | List commands                       |
-| _any text_| Display it on the board             |
+| Command | Action |
+|---|---|
+| _any text_ | Display it on the board |
+| `/status` | What the board shows now, plus screen time settings |
+| `/clear` | Blank the board |
+| `/showfor 10m` | How long a new message stays up (`30s`, `1h30m`, `forever`) |
+| `/screensaver clock` | What shows after that: `clock`, `rotation`, `last` or `blank` |
+| `/add TEXT` | Add a message to the rotation (up to 20) |
+| `/list` | See the rotation |
+| `/remove 2` | Remove message 2 from the rotation |
+| `/every 30s` | Time on each rotation message (5s to 1h) |
+| `/rotate` | Start the rotation now |
+| `/clearlist` | Empty the rotation |
+| `/settings` | Current screen time settings |
+| `/help` | List commands |
+
+**Screen time** is shared by every display and can also be changed in the Settings panel. The clock is drawn in each display's own time zone. Settings and the rotation are saved to `data/state.json` (set `DATA_FILE` to move it). On Render's free plan that file resets on each deploy.
+
+Set `LOCK_WEB_SCHEDULE=1` to make screen time Telegram-only.
 
 **Private board:** set `ALLOWED_CHAT_IDS` in `.env` to a comma-separated list of chat IDs. Anyone else who messages the bot is told their chat ID and ignored.
 
@@ -75,6 +87,7 @@ Open Telegram, find your bot, and send any message.
 
 Click the gear (or press **S**) to open Settings. Everything is saved on that device.
 
+- **Screen time:** how long new messages stay up, what shows afterwards (clock, rotation, last message or blank) and how fast the rotation moves
 - **Themes:** Classic, Departures (airport blue), Porcelain (white), Liquid Glass, Frost (light glass) and Christmas
 - **Snowfall:** snow settles on the tiles, flipping tiles shake it off, and a snowmobile plows rows clear. On for the Christmas theme by default, or turn it on for every theme
 - **Motion:** flip speed and colour flashes
@@ -162,6 +175,13 @@ Point your TV browser at the server's public IP/domain.
 | `Escape` | Exit fullscreen   |
 
 ---
+
+## Credits
+
+The theme selector and duration picker are plain-JS ports of
+[ThemeSelector](https://www.rareui.com/components/themeselector) and
+[DurationPicker](https://www.rareui.com/components/durationpicker) from
+[Rare UI](https://www.rareui.com) by Swami Malode (MIT + Commons Clause + Attribution).
 
 ## License
 

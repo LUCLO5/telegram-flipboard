@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="css/board.css" />
   <link rel="stylesheet" href="css/tile.css" />
   <link rel="stylesheet" href="css/settings.css" />
+  <link rel="stylesheet" href="css/components.css" />
 
   <!-- Apply the saved theme before first paint so there's no flash -->
   <script>
@@ -35,10 +36,9 @@
     <div class="backdrop" aria-hidden="true"></div>
 
     <header id="header" class="chrome">
-      <span class="wordmark">FlipBoard</span>
       <div class="header-actions">
-        <span id="status" class="status connecting" role="status" aria-live="polite">
-          <span class="dot"></span><span class="status-text">Connecting…</span>
+        <span id="status" class="status" role="status" aria-live="polite" hidden>
+          <span class="dot"></span><span class="status-text">Offline, reconnecting</span>
         </span>
         <button class="icon-btn" id="btn-fullscreen" type="button" aria-label="Full screen" title="Full screen (F)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
@@ -74,7 +74,38 @@
     <div class="sheet-body">
       <section aria-labelledby="h-theme">
         <h3 id="h-theme">Theme</h3>
-        <div class="themes" id="theme-list" role="radiogroup" aria-labelledby="h-theme"></div>
+        <div id="theme-list"></div>
+      </section>
+
+      <section aria-labelledby="h-screen" id="screen-time">
+        <h3 id="h-screen">Screen time</h3>
+        <p class="section-note" id="screen-note">Shared by every screen showing this board.</p>
+
+        <div class="row stack">
+          <span class="row-label" id="l-hold">Show new messages for<small>0 keeps each one up until the next</small></span>
+          <div id="dp-hold"></div>
+        </div>
+
+        <div class="row stack">
+          <span class="row-label" id="l-idle">Then show</span>
+          <div class="segmented wide" role="radiogroup" aria-labelledby="l-idle" data-remote="idle">
+            <label><input type="radio" name="idle" value="clock" /><span>Clock</span></label>
+            <label><input type="radio" name="idle" value="rotation" /><span>Rotation</span></label>
+            <label><input type="radio" name="idle" value="last" /><span>Last message</span></label>
+            <label><input type="radio" name="idle" value="blank" /><span>Blank</span></label>
+          </div>
+        </div>
+
+        <div class="row stack">
+          <span class="row-label" id="l-cycle">Rotate every<small>Time on each rotation message</small></span>
+          <div id="dp-cycle"></div>
+        </div>
+
+        <div class="rotation" aria-labelledby="l-rotation">
+          <span class="row-label" id="l-rotation">Rotation</span>
+          <ol id="rotation-list"></ol>
+          <p class="rotation-empty" id="rotation-empty">Empty. Send <code>/add</code> and your text to the bot to add messages.</p>
+        </div>
       </section>
 
       <section aria-labelledby="h-motion">
@@ -144,6 +175,8 @@
   <script src="js/SnowLayer.js"></script>
   <script src="js/TelegramReceiver.js"></script>
   <script src="js/KeyboardController.js"></script>
+  <script src="js/ThemeSelector.js"></script>
+  <script src="js/DurationPicker.js"></script>
   <script src="js/SettingsPanel.js"></script>
   <script src="js/main.js"></script>
 </body>

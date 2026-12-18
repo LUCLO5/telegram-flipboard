@@ -62,7 +62,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener(ev, () => idle.reset(), { passive: true }));
 
   const toggleFullscreen = () => KeyboardController.toggleFullscreen();
-  const panel = new SettingsPanel(settings, { sound, onFullscreen: toggleFullscreen });
+  let receiver = null;
+  const panel = new SettingsPanel(settings, {
+    sound,
+    onFullscreen: toggleFullscreen,
+    sendSchedule: (key, value) => receiver?.send({ type: 'set', key, value }) ?? false,
+  });
 
   settings.onChange(apply);
   reducedMotion.addEventListener?.('change', applySnow);
@@ -92,22 +97,64 @@ document.addEventListener('DOMContentLoaded', () => {
   // Handy from the browser console: flipboard.show('HELLO')
   window.flipboard = { show: (t) => show(t, true), settings, board, snow };
 
-  const STATUS = {
-    connecting:   'Connecting…',
-    connected:    'Live',
-    disconnected: 'Offline, retrying',
+  // ── Clock screensaver (drawn in this display's own time zone) ───────────
+  const clock = {
+    timer: null,
+    last: '',
+    text() {
+      const d = new Date();
+      const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const date = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+      return `${time}\n${date}`;
+    },
+    start() {
+      this.stop();
+      const tick = () => {
+        const t = this.text();
+        if (t !== this.last) { this.last = t; show(t, true); }
+      };
+      tick();
+      this.timer = setInterval(tick, 1000);
+    },
+    stop() { clearInterval(this.timer); this.timer = null; this.last = ''; },
   };
 
-  let firstMessage = true;
-  new TelegramReceiver(
-    (text) => {
-      // The first message is just the board catching up; skip the noise
-      show(text, !firstMessage || text !== CONSTANTS.DEFAULT_MESSAGE);
-      firstMessage = false;
+  // ── Connection ──────────────────────────────────────────────────────────
+  // Only speak up when something's wrong: a quiet badge after a few seconds offline.
+  let offlineTimer = null;
+  let current = '';
+  let firstFrame = true;
+
+  receiver = new TelegramReceiver(
+    (frame) => {
+      switch (frame.type) {
+        case 'message':
+          clock.stop();
+          current = frame.text;
+          // The first frame is just the board catching up; skip the noise if nothing changed
+          show(frame.text, !firstFrame || frame.text !== CONSTANTS.DEFAULT_MESSAGE);
+          firstFrame = false;
+          panel.setRemote(panel.remote, current);
+          break;
+        case 'clock':
+          current = '';
+          firstFrame = false;
+          clock.start();
+          break;
+        case 'config':
+          panel.setRemote(frame.config, current);
+          break;
+        case 'error':
+          console.warn('[FlipBoard]', frame.message);
+          panel.setRemote(panel.remote, current);
+          break;
+      }
     },
     (status) => {
-      statusEl.className = `status ${status}`;
-      statusEl.querySelector('.status-text').textContent = STATUS[status];
+      clearTimeout(offlineTimer);
+      if (status === 'connected') statusEl.hidden = true;
+      else offlineTimer = setTimeout(() => { statusEl.hidden = false; }, 4000);
+      if (status !== 'connected') panel.setRemote(null);
     }
   );
 });
