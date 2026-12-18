@@ -155,9 +155,14 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     },
     (status) => {
-      clearTimeout(offlineTimer);
-      if (status === 'connected') statusEl.hidden = true;
-      else offlineTimer = setTimeout(() => { statusEl.hidden = false; }, 4000);
+      if (status === 'connected') {
+        clearTimeout(offlineTimer);
+        offlineTimer = null;
+        statusEl.hidden = true;
+      } else if (!offlineTimer && statusEl.hidden) {
+        // one timer across reconnect attempts, so the badge does appear
+        offlineTimer = setTimeout(() => { statusEl.hidden = false; offlineTimer = null; }, 4000);
+      }
       if (status !== 'connected') panel.setRemote(null);
     }
   );

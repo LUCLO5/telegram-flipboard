@@ -27,6 +27,7 @@
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .settings-open .sheet { transform: none; }
+.sheet[hidden], .scrim[hidden] { display: none; }
 
 .sheet-head {
   display: flex;

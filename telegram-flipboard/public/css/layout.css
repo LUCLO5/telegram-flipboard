@@ -65,6 +65,15 @@ body {
   background: currentColor;
 }
 .status[hidden] { display: none; }
+.status {
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  color: var(--panel-ink);
+}
+/* Never hide the header while the board is offline */
+body.idle:not(.settings-open) #header:has(.status:not([hidden])) { opacity: 1; pointer-events: auto; }
 .status .dot { background: #ff453a; animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.3; } }
 
@@ -100,6 +109,12 @@ body {
   min-width: 0;
   overflow: hidden;
   padding: clamp(8px, 2vw, 28px);
+}
+
+.rotate-hint { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  #board-wrap { align-content: center; gap: 14px; }
+  .rotate-hint { display: block; font-size: 13px; color: var(--ui-dim); text-align: center; }
 }
 
 #snow {
