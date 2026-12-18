@@ -1,48 +1,39 @@
 /* ─────────────────────────────────────────────────────────────────────────
  *  KeyboardController.js
- *  Keyboard shortcuts matching the original flipoff project.
+ *  F = full screen · M = mute · S = settings · Esc = close / exit
+ *  Ignores keys typed into form fields and keys held with ⌘/Ctrl/Alt, so
+ *  ⌘F (find) no longer toggles full screen.
  * ─────────────────────────────────────────────────────────────────────────*/
 class KeyboardController {
   /**
-   * @param {{ soundEngine: SoundEngine }} deps
+   * @param {{ onFullscreen: Function, onMute: Function, onSettings: Function }} actions
    */
-  constructor({ soundEngine }) {
-    this.sound = soundEngine;
+  constructor(actions) {
+    this.actions  = actions;
     this._handler = this._onKey.bind(this);
     document.addEventListener('keydown', this._handler);
   }
 
-  destroy() {
-    document.removeEventListener('keydown', this._handler);
-  }
+  destroy() { document.removeEventListener('keydown', this._handler); }
 
-  // ── Private ──────────────────────────────────────────────────────────────
-
-  _onKey(e) {
-    switch (e.key) {
-      case 'f':
-      case 'F':
-        this._toggleFullscreen();
-        break;
-
-      case 'm':
-      case 'M': {
-        const muted = this.sound.toggleMute();
-        console.info(`[Sound] ${muted ? 'Muted' : 'Unmuted'}`);
-        break;
-      }
-
-      case 'Escape':
-        if (document.fullscreenElement) document.exitFullscreen();
-        break;
+  static toggleFullscreen() {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) {
+      (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
     }
   }
 
-  _toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen().catch(() => {});
+  _onKey(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'radio' && t.type !== 'checkbox')) return;
+
+    switch (e.key.toLowerCase()) {
+      case 'f': this.actions.onFullscreen(); break;
+      case 'm': this.actions.onMute();       break;
+      case 's': this.actions.onSettings();   break;
     }
   }
 }

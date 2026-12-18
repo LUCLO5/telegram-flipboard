@@ -2,6 +2,13 @@ services:
   - type: web
     name: telegram-flipboard
     env: node
+    rootDir: telegram-flipboard
     buildCommand: npm install
     startCommand: node server.js
+    healthCheckPath: /health
     plan: free
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: ALLOWED_CHAT_IDS
+        sync: false

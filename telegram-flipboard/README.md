@@ -65,22 +65,31 @@ Open Telegram, find your bot, and send any message.
 | `/help`   | List commands                       |
 | _any text_| Display it on the board             |
 
+**Private board:** set `ALLOWED_CHAT_IDS` in `.env` to a comma-separated list of chat IDs. Anyone else who messages the bot is told their chat ID and ignored.
+
 **Multi-line messages:** Use newlines in Telegram (shift+enter on desktop) to fill multiple rows on the board.
+
+---
+
+## Themes & settings
+
+Click the gear (or press **S**) to open Settings. Everything is saved on that device.
+
+- **Themes:** Classic, Departures (airport blue), Porcelain (white), Liquid Glass, Frost (light glass) and Christmas
+- **Snowfall:** snow settles on the tiles, flipping tiles shake it off, and a snowmobile plows rows clear. On for the Christmas theme by default, or turn it on for every theme
+- **Motion:** flip speed and colour flashes
+- **Sound:** on/off and volume
+- **Display:** hide the header and footer when the mouse is idle (for TVs)
+
+Kiosk tip: add `?theme=christmas` (or any theme id) to the URL to force a theme on a display.
 
 ---
 
 ## Customisation
 
-Edit **`public/js/constants.js`**:
+Edit **`public/js/constants.js`** for grid size, speed presets, the default message and the theme list. Theme colours live in **`public/css/themes.css`**; a new theme is one CSS block plus one entry in `THEMES`.
 
-```js
-GRID_COLS: 26,        // characters per row
-GRID_ROWS: 4,         // number of rows
-SCRAMBLE_STEPS: 8,    // random chars before settling
-SCRAMBLE_INTERVAL: 45 // ms between random chars
-```
-
-Change colours, timing, or the default message — all in one file.
+The board sizes itself to fit any screen, so there are no breakpoints to tune.
 
 ---
 
@@ -97,13 +106,17 @@ telegram-flipboard/
 │   │   ├── reset.css
 │   │   ├── layout.css        — page skeleton (header, board area, footer)
 │   │   ├── board.css         — grid container + accent bars
+│   │   ├── themes.css        — colour tokens for every theme
 │   │   ├── tile.css          — flip tile styling + animations
-│   │   └── responsive.css    — mobile → 4K scaling
+│   │   └── settings.css      — settings sheet
 │   └── js/
 │       ├── constants.js      — all config in one place
 │       ├── SoundEngine.js    — Web Audio API mechanical click
 │       ├── Tile.js           — single tile: scramble + flip animation
 │       ├── Board.js          — grid manager, word-wrap, layout
+│       ├── Settings.js       — saved preferences
+│       ├── SettingsPanel.js  — settings sheet UI
+│       ├── SnowLayer.js      — snowfall, drifts and the snowmobile
 │       ├── TelegramReceiver.js — WebSocket client w/ auto-reconnect
 │       ├── KeyboardController.js — F = fullscreen, M = mute
 │       └── main.js           — entry point
@@ -133,6 +146,8 @@ npm install
 TELEGRAM_BOT_TOKEN=your_token PORT=3000 npm start
 ```
 
+**Render:** `render.yaml` in the repo root deploys the `telegram-flipboard/` folder. Add `TELEGRAM_BOT_TOKEN` in the Render dashboard. The free plan sleeps after inactivity; displays reconnect automatically when it wakes.
+
 Point your TV browser at the server's public IP/domain.
 
 ---
@@ -142,7 +157,8 @@ Point your TV browser at the server's public IP/domain.
 | Key      | Action            |
 |----------|-------------------|
 | `F`      | Toggle fullscreen |
-| `M`      | Toggle mute       |
+| `M`      | Toggle sound      |
+| `S`      | Open settings     |
 | `Escape` | Exit fullscreen   |
 
 ---

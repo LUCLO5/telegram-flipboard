@@ -1,100 +1,130 @@
 /* ─────────────────────────────────────────────────────────────────────────
  *  Board.js
- *  Creates and manages the full grid of Tile instances.
- *  Handles text layout: word-wrap into rows, center each row.
+ *  Builds the tile grid, sizes it to fit the screen, and lays text out:
+ *  cleans unsupported characters, word-wraps, centres each row.
  * ─────────────────────────────────────────────────────────────────────────*/
 class Board {
   /**
-   * @param {HTMLElement} containerEl  The #board grid element
+   * @param {HTMLElement} containerEl  #board
+   * @param {HTMLElement} fitEl        element whose size the board fills
+   * @param {{ settings: Settings, sound?: SoundEngine, onFlipStart?: Function, onResize?: Function }} deps
    */
-  constructor(containerEl) {
-    this.el   = containerEl;
-    this.cols = CONSTANTS.GRID_COLS;
-    this.rows = CONSTANTS.GRID_ROWS;
-    this.tiles = [];
+  constructor(containerEl, fitEl, deps) {
+    this.el     = containerEl;
+    this.fitEl  = fitEl;
+    this.deps   = deps;
+    this.cols   = CONSTANTS.GRID_COLS;
+    this.rows   = CONSTANTS.GRID_ROWS;
+    this.tiles  = [];
+    this.text   = '';
     this._build();
+    this._fit();
+    new ResizeObserver(() => this._fit()).observe(this.fitEl);
   }
 
   // ── Public API ────────────────────────────────────────────────────────────
 
-  /**
-   * Display a message on the board.
-   * @param {string}  text     Raw message string (may include \n for explicit row breaks)
-   * @param {boolean} animate  Whether to run scramble animations
-   */
+  /** Display a message. */
   showMessage(text, animate = true) {
-    const chars = this._layout(text);        // flat array, length = rows × cols
-    let   anyChanged = false;
+    this.text = text;
+    const chars = this._layout(Board.sanitize(text));
+    const { settings } = this.deps;
+    const reduced = settings.get('speed') === 'instant' ||
+                    matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const speed   = CONSTANTS.SPEEDS[settings.get('speed')] || CONSTANTS.SPEEDS.normal;
+    const theme   = THEMES.find(t => t.id === document.documentElement.dataset.theme);
+    const opts    = {
+      ...speed,
+      chars: CONSTANTS.CHARS,
+      flashes: settings.get('flashes') ? theme?.flashes : null,
+    };
 
+    let changed = 0;
     chars.forEach((char, i) => {
-      if (i >= this.tiles.length) return;
       const tile = this.tiles[i];
-
-      if (char !== tile.current) {
-        anyChanged = true;
-        if (animate) {
-          tile.animateTo(char, i * CONSTANTS.STAGGER_DELAY);
-        } else {
-          tile.setImmediate(char);
-        }
-      }
+      if (char === tile.target) return;
+      changed++;
+      if (animate && !reduced) tile.animateTo(char, i * speed.stagger, opts);
+      else tile.setImmediate(char);
     });
 
-    if (animate && anyChanged && window.soundEngine) {
-      window.soundEngine.play();
+    if (animate && changed && this.deps.sound) {
+      const duration = (this.tiles.length - 1) * speed.stagger + speed.steps * speed.interval;
+      this.deps.sound.rattle(reduced ? 120 : duration, changed);
     }
+  }
+
+  /** Tile rectangles relative to `relativeTo`, for the snow layer. */
+  tileRects(relativeTo) {
+    const origin = relativeTo.getBoundingClientRect();
+    return this.tiles.map(t => {
+      const r = t.el.getBoundingClientRect();
+      return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height };
+    });
+  }
+
+  /**
+   * Normalise any incoming text to characters the board can show:
+   * strip accents (É → E), straighten smart quotes, drop emoji and anything
+   * else outside the charset. Works per code point, so emoji no longer get
+   * split into two garbage tiles.
+   */
+  static sanitize(text) {
+    const allowed = new Set(CONSTANTS.CHARS);
+    return String(text)
+      .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[‘’‚′]/g, "'").replace(/[“”„″]/g, '"')
+      .replace(/[–—]/g, '-').replace(/…/g, '...')
+      .replace(/\t/g, ' ').replace(/\r\n?/g, '\n')
+      .toUpperCase()
+      .split('\n')
+      .map(line => Array.from(line).map(c => (allowed.has(c) ? c : ' ')).join('').replace(/ {2,}/g, ' '))
+      .join('\n');
   }
 
   // ── Private ──────────────────────────────────────────────────────────────
 
-  /** Build tile DOM elements and Tile instances. */
   _build() {
-    this.el.style.gridTemplateColumns = `repeat(${this.cols}, var(--tile-w, 36px))`;
-
+    this.el.style.setProperty('--cols', this.cols);
     for (let i = 0; i < this.rows * this.cols; i++) {
-      const wrap = document.createElement('div');
-      wrap.className = 'tile';
-
-      const top = document.createElement('span');
-      top.className = 'tile-top';
-      top.textContent = '\u00A0';
-
-      const bot = document.createElement('span');
-      bot.className = 'tile-bottom';
-      bot.textContent = '\u00A0';
-
-      wrap.appendChild(top);
-      wrap.appendChild(bot);
-      this.el.appendChild(wrap);
-      this.tiles.push(new Tile(wrap));
+      const tile = new Tile(i, { onFlipStart: this.deps.onFlipStart });
+      this.el.appendChild(tile.el);
+      this.tiles.push(tile);
     }
   }
 
-  /**
-   * Convert a message string into a flat char array of size rows × cols,
-   * word-wrapped and centered per row.
-   */
-  _layout(text) {
-    // Support explicit newlines from Telegram multi-line messages
-    const inputLines = text.split(/\n/).map(l => l.trim()).filter((_, i) => i < this.rows);
+  /** Size tiles so the whole board fits the available space at any aspect. */
+  _fit() {
+    const cs = getComputedStyle(this.fitEl);
+    const width  = this.fitEl.clientWidth  - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const height = this.fitEl.clientHeight - parseFloat(cs.paddingTop)  - parseFloat(cs.paddingBottom);
+    if (width <= 0 || height <= 0) return;
+    const ASPECT = 1.4, GAP = 0.09, PAD = 0.75;   // relative to tile width
+    const unitsW = this.cols + GAP * (this.cols - 1) + PAD * 2 + 0.1;  // + border
+    const unitsH = ASPECT * this.rows + GAP * (this.rows - 1) + PAD * 2;
+    const w = Math.max(8, Math.min(width / unitsW, height / unitsH, 76));
+    const s = this.el.style;
+    s.setProperty('--tile-w',   `${w.toFixed(2)}px`);
+    s.setProperty('--tile-h',   `${(w * ASPECT).toFixed(2)}px`);
+    s.setProperty('--tile-gap', `${Math.max(1, w * GAP).toFixed(2)}px`);
+    s.setProperty('--board-pad', `${(w * PAD).toFixed(2)}px`);
+    this.deps.onResize?.();
+  }
 
-    // Word-wrap each input line if it's longer than cols
-    const allRows = [];
-    for (const line of inputLines) {
-      const wrapped = this._wordWrap(line);
-      for (const row of wrapped) {
-        if (allRows.length < this.rows) allRows.push(row);
+  _layout(text) {
+    const rows = [];
+    for (const line of text.split('\n')) {
+      for (const row of this._wordWrap(line.trim())) {
+        if (rows.length < this.rows) rows.push(row);
       }
     }
+    // Vertically centre short messages
+    const top = Math.floor((this.rows - rows.length) / 2);
+    const grid = Array.from({ length: this.rows }, (_, r) => rows[r - top] || '');
 
-    // Pad to exactly this.rows
-    while (allRows.length < this.rows) allRows.push('');
-
-    // Build flat char array, centering each row
     const flat = [];
-    for (let r = 0; r < this.rows; r++) {
-      const row  = allRows[r] || '';
-      const pad  = Math.floor((this.cols - row.length) / 2);
+    for (const row of grid) {
+      const pad = Math.floor((this.cols - row.length) / 2);
       for (let c = 0; c < this.cols; c++) {
         const idx = c - pad;
         flat.push(idx >= 0 && idx < row.length ? row[idx] : ' ');
@@ -103,23 +133,20 @@ class Board {
     return flat;
   }
 
-  /** Word-wrap a single string into an array of rows ≤ this.cols chars. */
+  /** Word-wrap into rows ≤ cols. Words longer than a row are split, not cut. */
   _wordWrap(str) {
     if (str.length <= this.cols) return [str];
-
-    const words = str.split(' ');
-    const rows  = [];
-    let   cur   = '';
-
-    for (const word of words) {
-      const candidate = cur ? cur + ' ' + word : word;
-      if (candidate.length <= this.cols) {
-        cur = candidate;
-      } else {
-        if (cur) rows.push(cur);
-        // Hard-truncate words longer than a full row
-        cur = word.length > this.cols ? word.slice(0, this.cols) : word;
+    const rows = [];
+    let cur = '';
+    for (let word of str.split(' ').filter(Boolean)) {
+      while (word.length > this.cols) {
+        if (cur) { rows.push(cur); cur = ''; }
+        rows.push(word.slice(0, this.cols));
+        word = word.slice(this.cols);
       }
+      const candidate = cur ? `${cur} ${word}` : word;
+      if (candidate.length <= this.cols) cur = candidate;
+      else { rows.push(cur); cur = word; }
     }
     if (cur) rows.push(cur);
     return rows;

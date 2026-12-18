@@ -1,95 +1,90 @@
-/* ── Base tile ─────────────────────────────────────────────────────────── */
+/* ── Tile ──────────────────────────────────────────────────────────────────
+ * Two halves, each clipping its own copy of the glyph, so the seam cuts the
+ * character exactly in the middle at every size.
+ * ───────────────────────────────────────────────────────────────────────── */
 .tile {
-  --w: var(--tile-w, 36px);
-  --h: var(--tile-h, 50px);
-  --fs: var(--tile-fs, 22px);
-
-  width:  var(--w);
-  height: var(--h);
-  background: #1c1a0e;
-  border-radius: 3px;
+  --r: calc(var(--tile-w, 36px) * 0.1);
   position: relative;
-  overflow: hidden;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.04),
-    0 2px 6px rgba(0,0,0,0.6);
-  transition: background 0.05s;
+  width:  var(--tile-w, 36px);
+  height: var(--tile-h, 50px);
+  border-radius: var(--r);
+  box-shadow: var(--tile-shadow);
+  perspective: calc(var(--tile-h, 50px) * 4);
 }
 
-/* ── Split-flap divider line ─────────────────────────────────────────── */
+.half {
+  position: absolute;
+  left: 0; right: 0;
+  height: 50%;
+  overflow: hidden;
+  border: 1px solid var(--tile-border, transparent);
+  transition: background-color 0.4s ease;
+}
+.half.top {
+  top: 0;
+  border-bottom: 0;
+  border-radius: var(--r) var(--r) 0 0;
+  background: var(--tile-top);
+  transform-origin: 50% 100%;
+}
+.half.bottom {
+  bottom: 0;
+  border-top: 0;
+  border-radius: 0 0 var(--r) var(--r);
+  background: var(--tile-bottom);
+}
+
+.glyph {
+  position: absolute;
+  left: 0; right: 0;
+  height: var(--tile-h, 50px);
+  line-height: var(--tile-h, 50px);
+  text-align: center;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 600;
+  font-size: calc(var(--tile-h, 50px) * 0.74);
+  color: var(--tile-ink);
+  text-shadow: var(--tile-glow);
+  user-select: none;
+}
+.half.top    .glyph { top: -1px; }
+.half.bottom .glyph { top: calc(var(--tile-h, 50px) * -0.5 + 1px); }
+
+/* Seam */
 .tile::after {
   content: '';
   position: absolute;
-  inset: auto 0 0 0;
+  left: 0; right: 0;
   top: 50%;
-  height: 2px;
-  background: #000;
+  height: max(1px, calc(var(--tile-h, 50px) * 0.03));
+  transform: translateY(-50%);
+  background: var(--tile-seam);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Glass sheen */
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+  background: var(--tile-sheen, none);
   z-index: 3;
   pointer-events: none;
 }
 
-/* ── Character (rendered as two halves via clip) ─────────────────────── */
-.tile-top,
-.tile-bottom {
-  position: absolute;
-  left: 0; right: 0;
-  height: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: var(--fs);
-  font-weight: 700;
-  color: #FFB800;
-  text-shadow: 0 0 10px rgba(255, 184, 0, 0.35);
-  user-select: none;
-  overflow: hidden;
-  line-height: 1;
+/* Scrambling: colour flash */
+.tile.scrambling .half { background: var(--flash-bg); }
+.tile.scrambling .glyph { color: var(--flash-ink); text-shadow: none; }
+
+/* Each step swings the top flap down into place */
+.half.top.flap { animation: flap 70ms ease-in; }
+@keyframes flap {
+  from { transform: rotateX(72deg); filter: brightness(0.7); }
+  to   { transform: rotateX(0);     filter: none; }
 }
 
-.tile-top {
-  top: 0;
-  /* show top half of glyph */
-  align-items: flex-end;
-  padding-bottom: 1px;
-}
-
-.tile-bottom {
-  bottom: 0;
-  /* show bottom half of glyph */
-  align-items: flex-start;
-  padding-top: 1px;
-}
-
-/* ── Scramble / flash state ───────────────────────────────────────────── */
-.tile.scrambling {
-  background: var(--flash-bg, #1c1a0e);
-}
-
-.tile.scrambling .tile-top,
-.tile.scrambling .tile-bottom {
-  color: #fff;
-  text-shadow: none;
-}
-
-/* ── Subtle flip animation on the top-half card ─────────────────────── */
-@keyframes flipTop {
-  0%   { transform: rotateX(0deg);    }
-  50%  { transform: rotateX(-90deg);  }
-  100% { transform: rotateX(-90deg);  }
-}
-@keyframes flipBottom {
-  0%   { transform: rotateX(90deg);  }
-  50%  { transform: rotateX(90deg);  }
-  100% { transform: rotateX(0deg);   }
-}
-
-.tile.flipping .tile-top {
-  transform-origin: bottom center;
-  animation: flipTop 0.12s ease-in forwards;
-}
-
-.tile.flipping .tile-bottom {
-  transform-origin: top center;
-  animation: flipBottom 0.12s ease-out 0.06s forwards;
+@media (prefers-reduced-motion: reduce) {
+  .half.top.flap { animation: none; }
 }

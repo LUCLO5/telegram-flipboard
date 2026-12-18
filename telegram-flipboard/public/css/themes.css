@@ -1,0 +1,217 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ *  themes.css — every theme is a set of tokens under [data-theme].
+ *  The same selector also styles the previews in Settings, so a new theme
+ *  only needs a block here and an entry in THEMES (constants.js).
+ * ─────────────────────────────────────────────────────────────────────────*/
+
+:root,
+[data-theme="classic"] {
+  --meta-color:   #0a0908;
+  --bg:           #0a0908;
+  --backdrop:     radial-gradient(120% 80% at 50% 40%, #17140c 0%, #0a0908 60%);
+  --ui-ink:       #f2e6c4;
+  --ui-dim:       rgba(242, 230, 196, 0.45);
+  --ui-line:      rgba(255, 184, 0, 0.12);
+  --accent:       #ffb800;
+
+  --board-bg:     #121109;
+  --board-border: rgba(255, 255, 255, 0.04);
+  --board-shadow: 0 30px 80px rgba(0, 0, 0, 0.85), inset 0 0 40px rgba(0, 0, 0, 0.6);
+  --board-blur:   none;
+
+  --tile-top:     #22200f;
+  --tile-bottom:  #1c1a0c;
+  --tile-ink:     #ffb800;
+  --tile-glow:    0 0 0.35em rgba(255, 184, 0, 0.35);
+  --tile-seam:    #000;
+  --tile-border:  transparent;
+  --tile-shadow:  inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 4px rgba(0, 0, 0, 0.6);
+  --tile-sheen:   none;
+  --flash-ink:    #fff;
+
+  --panel-bg:     rgba(24, 22, 14, 0.86);
+  --panel-border: rgba(255, 184, 0, 0.14);
+  --panel-ink:    #f2e6c4;
+  --panel-dim:    rgba(242, 230, 196, 0.55);
+  --control-bg:   rgba(255, 255, 255, 0.06);
+  --control-on:   #ffb800;
+  --control-on-ink: #1a1400;
+  color-scheme: dark;
+}
+
+/* Airport departures board: Solari blue, white type, yellow wordmark */
+[data-theme="departures"] {
+  --meta-color:   #041634;
+  --bg:           #041634;
+  --backdrop:     linear-gradient(180deg, #06204a 0%, #041634 55%, #030f26 100%);
+  --ui-ink:       #eaf1ff;
+  --ui-dim:       rgba(234, 241, 255, 0.5);
+  --ui-line:      rgba(255, 255, 255, 0.08);
+  --accent:       #f2c230;
+
+  --board-bg:     #021029;
+  --board-border: rgba(120, 160, 255, 0.12);
+  --board-shadow: 0 30px 80px rgba(0, 4, 18, 0.7), inset 0 0 30px rgba(0, 0, 0, 0.5);
+
+  --tile-top:     #123a86;
+  --tile-bottom:  #0f3275;
+  --tile-ink:     #ffffff;
+  --tile-glow:    none;
+  --tile-seam:    #021029;
+  --tile-shadow:  inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 3px rgba(0, 0, 0, 0.45);
+  --flash-ink:    #fff;
+
+  --panel-bg:     rgba(7, 30, 70, 0.88);
+  --panel-border: rgba(140, 180, 255, 0.16);
+  --panel-ink:    #eaf1ff;
+  --panel-dim:    rgba(234, 241, 255, 0.6);
+  --control-bg:   rgba(255, 255, 255, 0.07);
+  --control-on:   #f2c230;
+  --control-on-ink: #10203f;
+}
+
+/* Clean white: porcelain tiles, ink letters */
+[data-theme="porcelain"] {
+  --meta-color:   #e7e9ec;
+  --bg:           #e7e9ec;
+  --backdrop:     radial-gradient(120% 90% at 50% 30%, #f6f7f8 0%, #e3e6ea 70%);
+  --ui-ink:       #1b1f24;
+  --ui-dim:       rgba(27, 31, 36, 0.5);
+  --ui-line:      rgba(27, 31, 36, 0.08);
+  --accent:       #1b1f24;
+
+  --board-bg:     #d9dde2;
+  --board-border: rgba(255, 255, 255, 0.8);
+  --board-shadow: 0 24px 60px rgba(40, 50, 70, 0.18), 0 2px 0 rgba(255, 255, 255, 0.9) inset;
+
+  --tile-top:     #ffffff;
+  --tile-bottom:  #f4f5f7;
+  --tile-ink:     #15191e;
+  --tile-glow:    none;
+  --tile-seam:    #c9ced5;
+  --tile-shadow:  0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 2px 4px rgba(40, 50, 70, 0.14);
+  --flash-ink:    #15191e;
+
+  --panel-bg:     rgba(250, 250, 251, 0.9);
+  --panel-border: rgba(27, 31, 36, 0.08);
+  --panel-ink:    #1b1f24;
+  --panel-dim:    rgba(27, 31, 36, 0.55);
+  --control-bg:   rgba(27, 31, 36, 0.06);
+  --control-on:   #1b1f24;
+  --control-on-ink: #ffffff;
+  color-scheme: light;
+}
+
+/* Liquid glass, dark: translucent tiles over slowly drifting colour */
+[data-theme="glass"] {
+  --meta-color:   #0b0d1c;
+  --bg:           #0b0d1c;
+  --backdrop:
+    radial-gradient(40% 50% at 20% 30%, rgba(109, 93, 252, 0.55), transparent 70%),
+    radial-gradient(35% 45% at 80% 25%, rgba(34, 211, 238, 0.40), transparent 70%),
+    radial-gradient(45% 55% at 65% 85%, rgba(244, 114, 182, 0.38), transparent 70%),
+    radial-gradient(40% 40% at 25% 85%, rgba(59, 130, 246, 0.35), transparent 70%),
+    #0b0d1c;
+  --backdrop-drift: 1;
+  --ui-ink:       #f4f6ff;
+  --ui-dim:       rgba(244, 246, 255, 0.55);
+  --ui-line:      rgba(255, 255, 255, 0.1);
+  --accent:       #ffffff;
+
+  --board-bg:     rgba(255, 255, 255, 0.06);
+  --board-border: rgba(255, 255, 255, 0.18);
+  --board-shadow: 0 30px 80px rgba(5, 6, 20, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  --board-blur:   blur(28px) saturate(170%);
+
+  --tile-top:     rgba(255, 255, 255, 0.13);
+  --tile-bottom:  rgba(255, 255, 255, 0.08);
+  --tile-ink:     #ffffff;
+  --tile-glow:    0 0 0.4em rgba(190, 200, 255, 0.45);
+  --tile-seam:    rgba(10, 12, 30, 0.55);
+  --tile-border:  rgba(255, 255, 255, 0.22);
+  --tile-shadow:  inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 10px rgba(5, 6, 20, 0.25);
+  --tile-sheen:   linear-gradient(160deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 38%);
+  --flash-ink:    #fff;
+
+  --panel-bg:     rgba(30, 32, 60, 0.42);
+  --panel-border: rgba(255, 255, 255, 0.18);
+  --panel-ink:    #f4f6ff;
+  --panel-dim:    rgba(244, 246, 255, 0.62);
+  --control-bg:   rgba(255, 255, 255, 0.1);
+  --control-on:   #ffffff;
+  --control-on-ink: #15172e;
+}
+
+/* Liquid glass, light: frosted white tiles, deep blue ink */
+[data-theme="frost"] {
+  --meta-color:   #dfe9fb;
+  --bg:           #e8eefb;
+  --backdrop:
+    radial-gradient(45% 55% at 18% 25%, rgba(147, 197, 253, 0.85), transparent 70%),
+    radial-gradient(40% 50% at 85% 20%, rgba(196, 181, 253, 0.7), transparent 70%),
+    radial-gradient(50% 55% at 70% 90%, rgba(153, 246, 228, 0.65), transparent 70%),
+    radial-gradient(40% 45% at 20% 90%, rgba(191, 219, 254, 0.9), transparent 70%),
+    #eef2fb;
+  --backdrop-drift: 1;
+  --ui-ink:       #0b2545;
+  --ui-dim:       rgba(11, 37, 69, 0.55);
+  --ui-line:      rgba(11, 37, 69, 0.08);
+  --accent:       #0b2545;
+
+  --board-bg:     rgba(255, 255, 255, 0.28);
+  --board-border: rgba(255, 255, 255, 0.75);
+  --board-shadow: 0 30px 70px rgba(30, 60, 120, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --board-blur:   blur(26px) saturate(160%);
+
+  --tile-top:     rgba(255, 255, 255, 0.62);
+  --tile-bottom:  rgba(255, 255, 255, 0.48);
+  --tile-ink:     #0b2545;
+  --tile-glow:    none;
+  --tile-seam:    rgba(11, 37, 69, 0.14);
+  --tile-border:  rgba(255, 255, 255, 0.85);
+  --tile-shadow:  inset 0 1px 0 rgba(255, 255, 255, 1), 0 4px 10px rgba(30, 60, 120, 0.12);
+  --tile-sheen:   linear-gradient(160deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 40%);
+  --flash-ink:    #0b2545;
+
+  --panel-bg:     rgba(255, 255, 255, 0.5);
+  --panel-border: rgba(255, 255, 255, 0.8);
+  --panel-ink:    #0b2545;
+  --panel-dim:    rgba(11, 37, 69, 0.6);
+  --control-bg:   rgba(11, 37, 69, 0.07);
+  --control-on:   #1d4ed8;
+  --control-on-ink: #ffffff;
+  color-scheme: light;
+}
+
+/* Christmas: pine-green tiles, cream letters, gold trim, night sky */
+[data-theme="christmas"] {
+  --meta-color:   #07131f;
+  --bg:           #07131f;
+  --backdrop:
+    radial-gradient(70% 45% at 50% 0%, rgba(80, 120, 170, 0.28), transparent 70%),
+    linear-gradient(180deg, #0a1a2c 0%, #07131f 55%, #0b1d16 100%);
+  --ui-ink:       #f6efd9;
+  --ui-dim:       rgba(246, 239, 217, 0.5);
+  --ui-line:      rgba(201, 162, 39, 0.16);
+  --accent:       #e0b84a;
+
+  --board-bg:     #2a0a0e;
+  --board-border: rgba(224, 184, 74, 0.45);
+  --board-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #5c1018, inset 0 0 40px rgba(0, 0, 0, 0.5);
+
+  --tile-top:     #17452c;
+  --tile-bottom:  #133c26;
+  --tile-ink:     #f6efd9;
+  --tile-glow:    0 0 0.3em rgba(255, 236, 180, 0.25);
+  --tile-seam:    #0a2215;
+  --tile-shadow:  inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 4px rgba(0, 0, 0, 0.5);
+  --flash-ink:    #fff;
+
+  --panel-bg:     rgba(12, 30, 26, 0.88);
+  --panel-border: rgba(224, 184, 74, 0.22);
+  --panel-ink:    #f6efd9;
+  --panel-dim:    rgba(246, 239, 217, 0.6);
+  --control-bg:   rgba(255, 255, 255, 0.07);
+  --control-on:   #c8102e;
+  --control-on-ink: #fff;
+}

@@ -1,43 +1,150 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="classic">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="A split-flap display you update from Telegram." />
+  <meta name="theme-color" content="#0a0908" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>FlipBoard</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c1a0e'/%3E%3Crect y='15.2' width='32' height='1.6' fill='%23000'/%3E%3Ctext x='16' y='24' font-family='Arial' font-weight='700' font-size='21' text-anchor='middle' fill='%23FFB800'%3EF%3C/text%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" />
+
   <link rel="stylesheet" href="css/reset.css" />
+  <link rel="stylesheet" href="css/themes.css" />
   <link rel="stylesheet" href="css/layout.css" />
   <link rel="stylesheet" href="css/board.css" />
   <link rel="stylesheet" href="css/tile.css" />
-  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/settings.css" />
+
+  <!-- Apply the saved theme before first paint so there's no flash -->
+  <script>
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var s = JSON.parse(localStorage.getItem('flipboard.settings.v1') || '{}');
+      document.documentElement.dataset.theme = q || s.theme || 'classic';
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <div id="app">
+    <div class="backdrop" aria-hidden="true"></div>
 
-    <header id="header">
-      <div class="header-inner">
-        <span class="logo">FLIPBOARD</span>
-        <span id="status" class="status disconnected">● DISCONNECTED</span>
+    <header id="header" class="chrome">
+      <span class="wordmark">FlipBoard</span>
+      <div class="header-actions">
+        <span id="status" class="status connecting" role="status" aria-live="polite">
+          <span class="dot"></span><span class="status-text">Connecting…</span>
+        </span>
+        <button class="icon-btn" id="btn-fullscreen" type="button" aria-label="Full screen" title="Full screen (F)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-settings" type="button" aria-label="Settings" title="Settings (S)" aria-haspopup="dialog" aria-controls="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
       </div>
     </header>
 
     <main id="board-wrap">
-      <div id="board"></div>
+      <div id="board" role="img" aria-label="Split-flap board"></div>
+      <canvas id="snow" hidden aria-hidden="true"></canvas>
+      <p id="board-text" class="visually-hidden" aria-live="polite"></p>
     </main>
 
-    <footer id="footer">
-      <span id="footer-hint">Send a message to your Telegram bot to display it here</span>
-      <span class="shortcuts">F = fullscreen &nbsp;·&nbsp; M = mute</span>
+    <footer id="footer" class="chrome">
+      <span>Message your Telegram bot to change the board.</span>
+      <span class="keys"><kbd>F</kbd> Full screen <kbd>M</kbd> Mute <kbd>S</kbd> Settings</span>
     </footer>
-
   </div>
+
+  <!-- ── Settings ─────────────────────────────────────────────────────────── -->
+  <div id="settings-scrim" class="scrim" hidden></div>
+  <aside id="settings" class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <div class="sheet-head">
+      <h2 id="settings-title">Settings</h2>
+      <button class="icon-btn" id="btn-close" type="button" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="sheet-body">
+      <section aria-labelledby="h-theme">
+        <h3 id="h-theme">Theme</h3>
+        <div class="themes" id="theme-list" role="radiogroup" aria-labelledby="h-theme"></div>
+      </section>
+
+      <section aria-labelledby="h-motion">
+        <h3 id="h-motion">Motion</h3>
+
+        <div class="row">
+          <span class="row-label" id="l-speed">Flip speed</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="l-speed" data-setting="speed">
+            <label><input type="radio" name="speed" value="calm" /><span>Calm</span></label>
+            <label><input type="radio" name="speed" value="normal" /><span>Normal</span></label>
+            <label><input type="radio" name="speed" value="quick" /><span>Quick</span></label>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="row-label" id="l-flashes">Colour flashes<small>Tiles blink while they flip</small></span>
+          <button class="switch" type="button" role="switch" aria-labelledby="l-flashes" data-setting="flashes"></button>
+        </div>
+
+        <div class="row">
+          <span class="row-label" id="l-snow">Snowfall<small>Snow settles on the tiles, a snowmobile clears it</small></span>
+          <div class="segmented" role="radiogroup" aria-labelledby="l-snow" data-setting="snow">
+            <label><input type="radio" name="snow" value="off" /><span>Off</span></label>
+            <label><input type="radio" name="snow" value="theme" /><span>Christmas</span></label>
+            <label><input type="radio" name="snow" value="always" /><span>Always</span></label>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-sound">
+        <h3 id="h-sound">Sound</h3>
+        <div class="row">
+          <span class="row-label" id="l-sound">Flap sound</span>
+          <button class="switch" type="button" role="switch" aria-labelledby="l-sound" data-setting="sound"></button>
+        </div>
+        <div class="row">
+          <label class="row-label" for="volume">Volume</label>
+          <input class="slider" id="volume" type="range" min="0" max="100" step="1" data-setting="volume" />
+        </div>
+      </section>
+
+      <section aria-labelledby="h-display">
+        <h3 id="h-display">Display</h3>
+        <div class="row">
+          <span class="row-label" id="l-autohide">Hide controls when idle<small>Good for TVs and wall screens</small></span>
+          <button class="switch" type="button" role="switch" aria-labelledby="l-autohide" data-setting="autoHide"></button>
+        </div>
+        <div class="row">
+          <span class="row-label">Full screen</span>
+          <button class="btn" type="button" id="btn-fs-settings">Enter full screen</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="sheet-foot">
+      <span class="note">Saved on this device</span>
+      <button class="btn btn-quiet" type="button" id="btn-reset">Reset to defaults</button>
+    </div>
+  </aside>
 
   <!-- load order matters -->
   <script src="js/constants.js"></script>
+  <script src="js/Settings.js"></script>
   <script src="js/SoundEngine.js"></script>
   <script src="js/Tile.js"></script>
   <script src="js/Board.js"></script>
+  <script src="js/SnowLayer.js"></script>
   <script src="js/TelegramReceiver.js"></script>
   <script src="js/KeyboardController.js"></script>
+  <script src="js/SettingsPanel.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

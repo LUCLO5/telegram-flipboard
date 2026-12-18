@@ -1,27 +1,13 @@
 #board {
   display: grid;
+  grid-template-columns: repeat(var(--cols, 26), var(--tile-w, 36px));
   gap: var(--tile-gap, 3px);
-  background: #111;
-  padding: 18px 20px;
-  border-radius: 6px;
-  border: 1px solid #1a1a1a;
-  box-shadow:
-    0 0 60px rgba(0, 0, 0, 0.9),
-    inset 0 0 30px rgba(0, 0, 0, 0.6);
-
-  /* horizontal accent bars above/below */
-  position: relative;
+  padding: var(--board-pad, 24px);
+  border-radius: calc(var(--tile-w, 36px) * 0.45);
+  background: var(--board-bg);
+  border: 1px solid var(--board-border);
+  box-shadow: var(--board-shadow);
+  -webkit-backdrop-filter: var(--board-blur, none);
+  backdrop-filter: var(--board-blur, none);
+  transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
-
-#board::before,
-#board::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, #FFB800 20%, #FFB800 80%, transparent);
-  opacity: 0.15;
-}
-#board::before { top: 0;    border-radius: 6px 6px 0 0; }
-#board::after  { bottom: 0; border-radius: 0 0 6px 6px; }

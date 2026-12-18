@@ -1,73 +1,85 @@
 /* ─────────────────────────────────────────────────────────────────────────
  *  TelegramReceiver.js
- *  Connects to the Node.js WebSocket server that bridges Telegram → board.
- *  Auto-reconnects with exponential back-off on disconnect.
+ *  WebSocket client for the Telegram → board bridge.
+ *  Reconnects with back-off, and immediately when the tab becomes visible
+ *  again or the network comes back (TVs and phones sleep a lot).
  * ─────────────────────────────────────────────────────────────────────────*/
 class TelegramReceiver {
   /**
-   * @param {(text: string)  => void} onMessage      Called with each new message
-   * @param {(status: string)=> void} onStatusChange Called with 'connected' | 'disconnected'
+   * @param {(text: string) => void} onMessage
+   * @param {(status: 'connecting'|'connected'|'disconnected') => void} onStatusChange
    */
   constructor(onMessage, onStatusChange) {
     this.onMessage      = onMessage;
     this.onStatusChange = onStatusChange;
+    this._ws       = null;
+    this._delay    = 1000;
+    this._maxDelay = 30000;
+    this._timer    = null;
+    this._dead     = false;
 
-    this._ws      = null;
-    this._delay   = 1500;   // initial reconnect delay (ms)
-    this._maxDelay= 30000;  // cap reconnect at 30s
-    this._timer   = null;
-    this._dead    = false;
+    const wake = () => {
+      if (document.visibilityState === 'visible' && !this._isOpen()) {
+        this._delay = 1000;
+        this._connect();
+      }
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
 
     this._connect();
   }
 
-  /** Permanently stop reconnecting. */
   destroy() {
     this._dead = true;
     clearTimeout(this._timer);
-    if (this._ws) this._ws.close();
+    this._ws?.close();
   }
 
   // ── Private ──────────────────────────────────────────────────────────────
 
+  _isOpen() {
+    return this._ws && (this._ws.readyState === WebSocket.OPEN || this._ws.readyState === WebSocket.CONNECTING);
+  }
+
   _connect() {
-    if (this._dead) return;
+    if (this._dead || this._isOpen()) return;
+    clearTimeout(this._timer);
 
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url   = `${proto}//${location.host}`;
+    this.onStatusChange('connecting');
 
-    this._ws = new WebSocket(url);
+    let ws;
+    try { ws = new WebSocket(`${proto}//${location.host}`); }
+    catch (_) { return this._scheduleReconnect(); }
+    this._ws = ws;
 
-    this._ws.addEventListener('open', () => {
-      this._delay = 1500; // reset back-off
+    ws.addEventListener('open', () => {
+      this._delay = 1000;
       this.onStatusChange('connected');
     });
 
-    this._ws.addEventListener('message', ({ data }) => {
+    ws.addEventListener('message', ({ data }) => {
       try {
         const msg = JSON.parse(data);
-        if (msg.type === 'message' && typeof msg.text === 'string') {
-          this.onMessage(msg.text);
-        }
+        if (msg.type === 'message' && typeof msg.text === 'string') this.onMessage(msg.text);
       } catch (e) {
-        console.warn('[TelegramReceiver] parse error:', e);
+        console.warn('[TelegramReceiver] bad message:', e);
       }
     });
 
-    this._ws.addEventListener('close', () => {
+    ws.addEventListener('close', () => {
+      if (this._ws !== ws) return;   // superseded by a newer socket
       this.onStatusChange('disconnected');
       this._scheduleReconnect();
-    });
-
-    this._ws.addEventListener('error', () => {
-      // 'close' fires right after 'error', so reconnect is handled there
     });
   }
 
   _scheduleReconnect() {
     if (this._dead) return;
     clearTimeout(this._timer);
-    this._timer = setTimeout(() => this._connect(), this._delay);
-    this._delay = Math.min(this._delay * 1.5, this._maxDelay);
+    const jitter = this._delay * (0.8 + Math.random() * 0.4);
+    this._timer = setTimeout(() => this._connect(), jitter);
+    this._delay = Math.min(this._delay * 1.6, this._maxDelay);
   }
 }

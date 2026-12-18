@@ -1,84 +1,103 @@
 /* ─────────────────────────────────────────────────────────────────────────
  *  Tile.js
- *  Manages one split-flap tile element.
- *  Renders a character as two halves (top / bottom) so the horizontal
- *  divider line in the CSS creates the authentic split-flap look.
+ *  One split-flap tile. The glyph is drawn twice, each copy clipped to one
+ *  half, so the seam sits exactly through the middle of the character.
+ *  Each scramble step swings the top flap down into place.
  * ─────────────────────────────────────────────────────────────────────────*/
 class Tile {
   /**
-   * @param {HTMLElement} el  The .tile wrapper div
+   * @param {number} index
+   * @param {{ onFlipStart?: (index:number)=>void }} hooks
    */
-  constructor(el) {
-    this.el      = el;
-    this.topEl   = el.querySelector('.tile-top');
-    this.botEl   = el.querySelector('.tile-bottom');
-    this.current = ' ';
+  constructor(index, hooks = {}) {
+    this.index   = index;
+    this.hooks   = hooks;
+    this.current = ' ';   // char on screen once settled
+    this.target  = ' ';   // char we're heading to (may differ mid-animation)
     this._timer  = null;
+    this._startTimer = null;
+
+    this.el = document.createElement('div');
+    this.el.className = 'tile';
+    this.el.innerHTML =
+      '<div class="half top"><span class="glyph"></span></div>' +
+      '<div class="half bottom"><span class="glyph"></span></div>';
+    this.el.setAttribute('aria-hidden', 'true');
+    [this.topGlyph, this.botGlyph] = this.el.querySelectorAll('.glyph');
+    this.topHalf = this.el.querySelector('.half.top');
+    this._render(' ');
   }
 
-  /** Instantly set char with no animation (used on init). */
+  /** Instantly set char with no animation. */
   setImmediate(char) {
-    this.current = char;
+    this._cancel();
+    this.current = this.target = char;
     this._render(char);
   }
 
   /**
-   * Animate from current char to `target`.
-   * Only animates if the char is actually changing.
-   * @param {string}  target  Single character
-   * @param {number}  delay   ms to wait before starting
+   * Animate to `target`. Safe to call again mid-animation: the tile simply
+   * re-aims (the old version compared against `current`, so a quick second
+   * message could leave stale characters on the board).
    */
-  animateTo(target, delay = 0) {
-    if (target === this.current) return;
-
-    clearTimeout(this._startTimer);
-    this._startTimer = setTimeout(() => this._scramble(target), delay);
+  animateTo(target, delay, opts) {
+    if (target === this.target) return;
+    this.target = target;
+    this._cancel();
+    this._startTimer = setTimeout(() => this._scramble(target, opts), delay);
   }
+
+  get isAnimating() { return this._timer !== null || this._startTimer !== null; }
 
   // ── Private ──────────────────────────────────────────────────────────────
 
-  _render(char) {
-    const display = char === ' ' ? '\u00A0' : char;
-    this.topEl.textContent = display;
-    this.botEl.textContent = display;
+  _cancel() {
+    clearTimeout(this._startTimer);
+    clearInterval(this._timer);
+    this._startTimer = this._timer = null;
+    this.el.classList.remove('scrambling');
+    this.el.style.removeProperty('--flash-bg');
   }
 
-  _scramble(target) {
-    const { CHARS, SCRAMBLE_STEPS, SCRAMBLE_INTERVAL, SCRAMBLE_COLORS } = CONSTANTS;
+  _render(char) {
+    const display = char === ' ' ? '\u00A0' : char;
+    this.topGlyph.textContent = display;
+    this.botGlyph.textContent = display;
+  }
+
+  _flap() {
+    this.topHalf.classList.remove('flap');
+    void this.topHalf.offsetWidth; // restart the CSS animation
+    this.topHalf.classList.add('flap');
+  }
+
+  _scramble(target, { steps, interval, flashes, chars }) {
+    this._startTimer = null;
+    this.hooks.onFlipStart?.(this.index);
     let step = 0;
 
-    clearInterval(this._timer);
-
-    this._timer = setInterval(() => {
-      if (step >= SCRAMBLE_STEPS) {
+    const tick = () => {
+      if (step >= steps) {
         clearInterval(this._timer);
+        this._timer = null;
         this.current = target;
         this._render(target);
-        this.el.classList.remove('scrambling', 'flipping');
+        this._flap();
+        this.el.classList.remove('scrambling');
         this.el.style.removeProperty('--flash-bg');
         return;
       }
-
-      const rand  = CHARS[Math.floor(Math.random() * CHARS.length)];
-      const color = SCRAMBLE_COLORS[Math.floor(Math.random() * SCRAMBLE_COLORS.length)];
-
-      this.el.style.setProperty('--flash-bg', color);
-      this.el.classList.add('scrambling');
-
-      // Kick the flip CSS animation on every other step for the tactile feel
-      if (step % 2 === 0) {
-        this.el.classList.remove('flipping');
-        void this.el.offsetWidth; // reflow to re-trigger animation
-        this.el.classList.add('flipping');
+      const rand = chars[(Math.random() * chars.length) | 0];
+      if (flashes && flashes.length) {
+        this.el.style.setProperty('--flash-bg', flashes[(Math.random() * flashes.length) | 0]);
+        this.el.classList.add('scrambling');
       }
-
       this._render(rand);
+      this._flap();
       step++;
-    }, SCRAMBLE_INTERVAL);
-  }
+    };
 
-  destroy() {
-    clearInterval(this._timer);
-    clearTimeout(this._startTimer);
+    tick();
+    this._timer = setInterval(tick, interval);
   }
 }

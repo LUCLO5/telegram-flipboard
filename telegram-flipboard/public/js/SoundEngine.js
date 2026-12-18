@@ -1,87 +1,88 @@
 /* ─────────────────────────────────────────────────────────────────────────
  *  SoundEngine.js
- *  Generates a mechanical click/clack using Web Audio API oscillators.
- *  No external audio file required.
- *  AudioContext is created lazily on first user interaction (browser policy).
+ *  Synthesised split-flap rattle (Web Audio, no audio files).
+ *  Browsers only allow audio after a user gesture, so the context is created
+ *  (and resumed, for iOS Safari) on the first click, tap or key press.
  * ─────────────────────────────────────────────────────────────────────────*/
 class SoundEngine {
-  constructor() {
-    this.ctx   = null;
-    this.muted = false;
+  constructor({ enabled = true, volume = 0.6 } = {}) {
+    this.ctx     = null;
+    this.master  = null;
+    this.noise   = null;
+    this.enabled = enabled;
+    this.volume  = volume;
     this._initOnInteraction();
   }
 
-  // ── Public ────────────────────────────────────────────────────────────────
+  get isMuted() { return !this.enabled; }
 
-  play() {
-    if (this.muted || !this.ctx) return;
+  setEnabled(on) { this.enabled = on; }
+
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, v));
+    if (this.master) this.master.gain.value = this.volume;
+  }
+
+  /** A short single click, used as feedback in Settings. */
+  click() { this.rattle(60, 1); }
+
+  /**
+   * A rattle of clicks spread over `durationMs`, denser when more tiles flip.
+   */
+  rattle(durationMs, tileCount = 40) {
+    if (!this.enabled || !this.ctx) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     try {
-      this._clack();
-    } catch (_) { /* audio context can fail silently */ }
+      const t0     = this.ctx.currentTime + 0.01;
+      const dur    = Math.min(durationMs, 2500) / 1000;
+      const clicks = Math.max(1, Math.min(70, Math.round(dur * 55 * Math.min(1, tileCount / 30))));
+      for (let i = 0; i < clicks; i++) {
+        const t = t0 + (dur * i) / clicks + Math.random() * 0.012;
+        this._clack(t, 0.5 + Math.random() * 0.5);
+      }
+    } catch (_) { /* audio can fail silently */ }
   }
-
-  toggleMute() {
-    this.muted = !this.muted;
-    return this.muted;
-  }
-
-  get isMuted() { return this.muted; }
 
   // ── Private ──────────────────────────────────────────────────────────────
 
   _initOnInteraction() {
     const init = () => {
       if (!this.ctx) {
-        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        this.ctx = new Ctx();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.volume;
+        this.master.connect(this.ctx.destination);
+
+        const len = Math.floor(this.ctx.sampleRate * 0.05);
+        this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = this.noise.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
       }
-      document.removeEventListener('click',   init);
-      document.removeEventListener('keydown', init);
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     };
-    document.addEventListener('click',   init, { once: true });
-    document.addEventListener('keydown', init, { once: true });
+    ['pointerdown', 'keydown', 'touchend'].forEach(ev =>
+      document.addEventListener(ev, init, { passive: true }));
   }
 
-  /** Synthesise a short mechanical click — two bursts of noise + tone. */
-  _clack() {
-    const t   = this.ctx.currentTime;
-    const dur = 0.18;
+  _clack(t, strength) {
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.playbackRate.value = 0.8 + Math.random() * 0.5;
 
-    // ── Noise burst (body of the click) ──
-    const bufLen  = this.ctx.sampleRate * dur;
-    const buffer  = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
-    const data    = buffer.getChannelData(0);
-    for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+    const band = this.ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 1800 + Math.random() * 1400;
+    band.Q.value = 1.4;
 
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const noiseFilter = this.ctx.createBiquadFilter();
-    noiseFilter.type            = 'bandpass';
-    noiseFilter.frequency.value = 1200;
-    noiseFilter.Q.value         = 0.8;
-
-    const noiseGain = this.ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.25, t);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-    noise.connect(noiseFilter);
-    noiseFilter.connect(noiseGain);
-    noiseGain.connect(this.ctx.destination);
-    noise.start(t);
-    noise.stop(t + dur);
-
-    // ── Tonal transient (the "tick") ──
-    const osc  = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(900, t);
-    osc.frequency.exponentialRampToValueAtTime(180, t + 0.08);
-    gain.gain.setValueAtTime(0.18, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.35 * strength, t + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
 
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.1);
+    src.connect(band).connect(gain).connect(this.master);
+    src.start(t);
+    src.stop(t + 0.05);
   }
 }
