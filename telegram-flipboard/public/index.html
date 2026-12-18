@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="classic">
+<html lang="en" data-board-theme="classic">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>FlipBoard</title>
+  <meta name="claude:search" content="A split-flap departure-board display that flips letters into place, normally controlled from a Telegram bot. In demo mode a message box replaces the bot so you can type messages and commands, set screen time, rotate messages and show a clock. Includes themes such as airport blue, liquid glass and a snowy Christmas board." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c1a0e'/%3E%3Crect y='15.2' width='32' height='1.6' fill='%23000'/%3E%3Ctext x='16' y='24' font-family='Arial' font-weight='700' font-size='21' text-anchor='middle' fill='%23FFB800'%3EF%3C/text%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,13 +22,14 @@
   <link rel="stylesheet" href="css/tile.css" />
   <link rel="stylesheet" href="css/settings.css" />
   <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/demo.css" />
 
   <!-- Apply the saved theme before first paint so there's no flash -->
   <script>
     try {
       var q = new URLSearchParams(location.search).get('theme');
       var s = JSON.parse(localStorage.getItem('flipboard.settings.v1') || '{}');
-      document.documentElement.dataset.theme = q || s.theme || 'classic';
+      document.documentElement.dataset.boardTheme = q || s.theme || 'classic';
     } catch (e) {}
   </script>
 </head>
@@ -169,11 +171,13 @@
   <!-- load order matters -->
   <script src="js/constants.js"></script>
   <script src="js/Settings.js"></script>
+  <script src="js/Schedule.js"></script>
   <script src="js/SoundEngine.js"></script>
   <script src="js/Tile.js"></script>
   <script src="js/Board.js"></script>
   <script src="js/SnowLayer.js"></script>
   <script src="js/TelegramReceiver.js"></script>
+  <script src="js/Demo.js"></script>
   <script src="js/KeyboardController.js"></script>
   <script src="js/ThemeSelector.js"></script>
   <script src="js/DurationPicker.js"></script>

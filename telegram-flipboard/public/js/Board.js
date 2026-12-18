@@ -32,7 +32,7 @@ class Board {
     const reduced = settings.get('speed') === 'instant' ||
                     matchMedia('(prefers-reduced-motion: reduce)').matches;
     const speed   = CONSTANTS.SPEEDS[settings.get('speed')] || CONSTANTS.SPEEDS.normal;
-    const theme   = THEMES.find(t => t.id === document.documentElement.dataset.theme);
+    const theme   = THEMES.find(t => t.id === document.documentElement.dataset.boardTheme);
     const opts    = {
       ...speed,
       chars: CONSTANTS.CHARS,

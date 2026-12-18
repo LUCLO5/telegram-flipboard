@@ -82,7 +82,7 @@
   text-shadow: var(--tile-glow);
 }
 /* Snow caps on the Christmas preview */
-.ts-preview[data-theme="christmas"] .ts-tile:nth-child(-n+7)::before {
+.ts-preview[data-board-theme="christmas"] .ts-tile:nth-child(-n+7)::before {
   content: '';
   position: absolute;
   left: -0.4cqw; right: -0.4cqw; top: -2cqw;
@@ -90,7 +90,7 @@
   border-radius: 50% 50% 0.6cqw 0.6cqw;
   background: #f3f7fb;
 }
-.ts-preview[data-theme="christmas"] .ts-tile:nth-child(3n)::before { height: 2cqw; top: -1.2cqw; }
+.ts-preview[data-board-theme="christmas"] .ts-tile:nth-child(3n)::before { height: 2cqw; top: -1.2cqw; }
 
 .ts-ring {
   position: absolute;

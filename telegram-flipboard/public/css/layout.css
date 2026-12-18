@@ -28,8 +28,8 @@ body {
   pointer-events: none;
   transition: opacity 0.4s ease;
 }
-[data-theme="glass"] .backdrop,
-[data-theme="frost"] .backdrop {
+[data-board-theme="glass"] .backdrop,
+[data-board-theme="frost"] .backdrop {
   animation: drift 48s ease-in-out infinite alternate;
 }
 @keyframes drift {
@@ -155,6 +155,7 @@ body.idle:not(.settings-open) { cursor: none; }
 }
 @media (max-width: 520px) {
   #footer { justify-content: center; text-align: center; }
+  .composer { text-align: left; }
 }
 
 @media (prefers-reduced-motion: reduce) {

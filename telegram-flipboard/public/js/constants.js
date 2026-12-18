@@ -21,7 +21,7 @@ window.CONSTANTS = {
 };
 
 /* Themes. `flashes` are the colours tiles blink through while scrambling;
- * everything visual lives in css/themes.css under [data-theme="id"]. */
+ * everything visual lives in css/themes.css under [data-board-theme="id"]. */
 window.THEMES = [
   { id: 'classic',    name: 'Classic',      note: 'Amber on black',
     flashes: ['#7c1010', '#6d1f6d', '#0f3d6d', '#0d5c3a', '#7a4500', '#2a2a8a'] },

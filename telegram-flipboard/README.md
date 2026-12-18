@@ -7,6 +7,12 @@ Inspired by [flipoff](https://github.com/magnum6actual/flipoff).
 
 ---
 
+## Try it without Telegram
+
+Add `?demo` to the address, e.g. **http://localhost:3000/?demo**. A message box replaces the Telegram chat: type messages or any bot command and the board and bot replies behave exactly as they would through Telegram. The demo also works with no server at all: open `public/index.html?demo` from any static host. Demo state stays in that browser.
+
+---
+
 ## How It Works
 
 ```

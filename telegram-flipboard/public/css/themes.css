@@ -1,11 +1,11 @@
 /* ─────────────────────────────────────────────────────────────────────────
- *  themes.css — every theme is a set of tokens under [data-theme].
+ *  themes.css — every theme is a set of tokens under [data-board-theme].
  *  The same selector also styles the previews in Settings, so a new theme
  *  only needs a block here and an entry in THEMES (constants.js).
  * ─────────────────────────────────────────────────────────────────────────*/
 
 :root,
-[data-theme="classic"] {
+[data-board-theme="classic"] {
   --meta-color:   #0a0908;
   --bg:           #0a0908;
   --backdrop:     radial-gradient(120% 80% at 50% 40%, #17140c 0%, #0a0908 60%);
@@ -40,7 +40,7 @@
 }
 
 /* Airport departures board: Solari blue, white type, yellow wordmark */
-[data-theme="departures"] {
+[data-board-theme="departures"] {
   --meta-color:   #041634;
   --bg:           #041634;
   --backdrop:     linear-gradient(180deg, #06204a 0%, #041634 55%, #030f26 100%);
@@ -71,7 +71,7 @@
 }
 
 /* Clean white: porcelain tiles, ink letters */
-[data-theme="porcelain"] {
+[data-board-theme="porcelain"] {
   --meta-color:   #e7e9ec;
   --bg:           #e7e9ec;
   --backdrop:     radial-gradient(120% 90% at 50% 30%, #f6f7f8 0%, #e3e6ea 70%);
@@ -103,7 +103,7 @@
 }
 
 /* Liquid glass, dark: translucent tiles over slowly drifting colour */
-[data-theme="glass"] {
+[data-board-theme="glass"] {
   --meta-color:   #0b0d1c;
   --bg:           #0b0d1c;
   --backdrop:
@@ -143,7 +143,7 @@
 }
 
 /* Liquid glass, light: frosted white tiles, deep blue ink */
-[data-theme="frost"] {
+[data-board-theme="frost"] {
   --meta-color:   #dfe9fb;
   --bg:           #e8eefb;
   --backdrop:
@@ -184,7 +184,7 @@
 }
 
 /* Christmas: pine-green tiles, cream letters, gold trim, night sky */
-[data-theme="christmas"] {
+[data-board-theme="christmas"] {
   --meta-color:   #07131f;
   --bg:           #07131f;
   --backdrop:

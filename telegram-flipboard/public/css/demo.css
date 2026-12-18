@@ -1,0 +1,137 @@
+/* ── Demo mode: a message box in place of the Telegram chat ────────────── */
+#footer.is-demo {
+  justify-content: center;
+  padding-top: 4px;
+}
+.composer {
+  position: relative;
+  width: min(640px, 100%);
+  display: grid;
+  gap: 10px;
+}
+
+.composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 24px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+.composer-row:focus-within { border-color: color-mix(in srgb, var(--panel-ink) 35%, transparent); }
+.composer textarea {
+  flex: 1;
+  min-height: 36px;
+  max-height: 120px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--panel-ink);
+  font: 16px/1.25 'Barlow', sans-serif;   /* 16px stops iOS zooming in */
+  resize: none;
+  outline: none;
+}
+.composer textarea::placeholder { color: var(--panel-dim); }
+.send {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px; height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--control-on);
+  color: var(--control-on-ink);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.send:active { transform: scale(0.92); }
+.send svg, .bot-close svg {
+  width: 18px; height: 18px;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.send:focus-visible, .chip:focus-visible, .bot-close:focus-visible { outline: 2px solid var(--panel-ink); outline-offset: 2px; }
+
+.chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-bg) 60%, transparent);
+  color: var(--ui-ink);
+  font: 500 13px 'Barlow', sans-serif;
+  cursor: pointer;
+}
+.chip:hover { background: var(--panel-bg); }
+
+.demo-note { font-size: 12.5px; color: var(--ui-dim); text-align: center; }
+
+/* Bot reply bubble, floating above the box */
+.bot-reply {
+  position: absolute;
+  left: 0; right: 0;
+  bottom: calc(100% + 10px);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 12px 8px 14px 16px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  color: var(--panel-ink);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  z-index: 5;
+  animation: reply-in 0.22s ease-out;
+}
+.bot-reply[hidden] { display: none; }
+@keyframes reply-in { from { opacity: 0; transform: translateY(6px); } }
+.bot-name { grid-column: 1; font-size: 12.5px; font-weight: 600; color: var(--panel-dim); }
+.bot-close {
+  grid-column: 2; grid-row: 1 / span 2;
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  border: 0; border-radius: 10px;
+  background: transparent;
+  color: var(--panel-dim);
+  cursor: pointer;
+}
+.bot-close:hover { background: var(--control-bg); color: var(--panel-ink); }
+.bot-text {
+  grid-column: 1;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bot-text pre {
+  margin: 4px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--control-bg);
+  font: 600 14px/1.3 'Barlow Condensed', sans-serif;
+  letter-spacing: 0.04em;
+  white-space: pre-wrap;
+}
+
+/* Keep the box visible while it's in use, even when controls auto-hide */
+body.idle:not(.settings-open) .chrome:focus-within { opacity: 1; pointer-events: auto; }
+
+@media (max-width: 520px) {
+  .demo-note { display: none; }
+}

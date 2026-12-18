@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function applyTheme() {
-    root.dataset.theme = settings.get('theme');
+    root.dataset.boardTheme = settings.get('theme');
     const bg = getComputedStyle(root).getPropertyValue('--meta-color').trim();
     if (bg) document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
   }
@@ -125,7 +125,11 @@ document.addEventListener('DOMContentLoaded', () => {
   let current = '';
   let firstFrame = true;
 
-  receiver = new TelegramReceiver(
+  // Demo mode (?demo, or data-demo="1" on <html>): no server or Telegram needed
+  const demo = new URLSearchParams(location.search).has('demo') || root.dataset.demo === '1';
+  const Receiver = demo ? DemoBridge : TelegramReceiver;
+
+  receiver = new Receiver(
     (frame) => {
       switch (frame.type) {
         case 'message':
@@ -157,4 +161,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (status !== 'connected') panel.setRemote(null);
     }
   );
+
+  if (demo) new DemoComposer(document.getElementById('footer'), receiver);
 });

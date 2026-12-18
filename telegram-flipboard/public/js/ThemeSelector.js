@@ -55,7 +55,7 @@ class ThemeSelector {
     const tiles = rows.map(row => [...row].map(c =>
       `<span class="ts-tile">${c.trim() ? `<i>${c}</i>` : ''}</span>`).join('')).join('');
     return `
-      <span class="ts-preview" data-theme="${id}" aria-hidden="true">
+      <span class="ts-preview" data-board-theme="${id}" aria-hidden="true">
         <span class="ts-board">${tiles}</span>
       </span>`;
   }
